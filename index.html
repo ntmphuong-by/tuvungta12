@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Success 12 Vocabulary Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #d32f2f; /* Đỏ đậm chủ đạo của sách lớp 12 */
+            --secondary: #1976d2; /* Xanh dương */
+            --bg: #ffebee;
+            --text: #37474f;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Nunito', sans-serif; background: var(--bg); margin: 0; padding-bottom: 60px; color: var(--text); }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), #ef5350);
+            color: white; padding: 15px; text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        h1 { margin: 0; font-size: 22px; font-weight: 800; }
+        p { margin: 5px 0 0; opacity: 0.9; font-size: 14px; }
+
+        /* CONTROLS */
+        .controls {
+            padding: 15px; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+            position: sticky; top: 0; z-index: 100; text-align: center; border-bottom: 2px solid #ffcdd2;
+        }
+        select {
+            padding: 10px 20px; font-size: 16px; border-radius: 25px; border: 2px solid var(--primary);
+            font-weight: bold; width: 100%; max-width: 400px; color: var(--text); outline: none;
+        }
+
+        /* TABS */
+        .tabs { display: flex; justify-content: center; gap: 15px; margin: 20px 0; }
+        .tab-btn {
+            padding: 10px 30px; border: none; background: white; border-radius: 25px;
+            font-weight: 700; cursor: pointer; transition: 0.3s; color: #555;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+        .tab-btn.active { background: var(--secondary); color: white; transform: translateY(-2px); }
+
+        /* FLASHCARD */
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .card {
+            background: transparent; height: 240px; perspective: 1000px; cursor: pointer;
+        }
+        .card-inner {
+            position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s;
+            transform-style: preserve-3d; border-radius: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .card.flipped .card-inner { transform: rotateY(180deg); }
+        
+        .front, .back {
+            position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-radius: 12px; padding: 10px;
+        }
+        .front { background: white; color: var(--text); }
+        .back { background: var(--primary); color: white; transform: rotateY(180deg); padding: 15px; }
+
+        .word { font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 5px; }
+        .ipa { font-size: 14px; color: #777; font-family: 'Arial', sans-serif; margin-bottom: 5px; font-style: italic; }
+        .type { font-size: 12px; background: #eee; padding: 3px 8px; border-radius: 4px; color: #555; font-weight: bold; margin-bottom: 8px; }
+        .meaning { font-size: 17px; font-weight: 700; line-height: 1.4; }
+
+        /* AUDIO BTN */
+        .speak-btn {
+            background: #fff; border: 2px solid #eee; border-radius: 50%;
+            width: 40px; height: 40px; cursor: pointer; font-size: 20px;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s; color: var(--primary); margin-top: 5px; z-index: 10;
+        }
+        .speak-btn:hover { background: #ffebee; border-color: var(--primary); transform: scale(1.1); }
+        .speak-btn:active { transform: scale(0.9); }
+
+        /* QUIZ */
+        .quiz-box { 
+            background: white; padding: 30px; border-radius: 15px; text-align: center; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto; 
+        }
+        .q-header { display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 20px; }
+        .q-word { font-size: 28px; font-weight: 800; color: var(--primary); }
+        .options { display: grid; gap: 12px; }
+        .opt { 
+            padding: 15px; border: 2px solid #eee; background: #fafafa; border-radius: 10px; 
+            cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 16px;
+        }
+        .opt:hover { border-color: var(--primary); background: #ffebee; }
+        .opt.correct { background: #c8e6c9; border-color: #388e3c; color: #1b5e20; }
+        .opt.wrong { background: #ffcdd2; border-color: #d32f2f; color: #b71c1c; opacity: 0.7; }
+        .score-board { font-size: 18px; font-weight: 800; color: #f57f17; margin-bottom: 15px; }
+        .next-btn { 
+            margin-top: 20px; padding: 12px 30px; background: var(--primary); color: white; 
+            border: none; border-radius: 25px; cursor: pointer; display: none; font-size: 16px; font-weight: bold;
+        }
+
+        .hidden { display: none; }
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: 1fr 1fr; }
+            .card { height: 220px; }
+            .word { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📘 Global Success 12 (Audio)</h1>
+    <p>Full Glossary Units 1 - 10</p>
+</header>
+
+<div class="controls">
+    <select id="unitSelect" onchange="loadUnit()">
+        </select>
+</div>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchMode('learn')">📖 Học Từ</button>
+        <button class="tab-btn" onclick="switchMode('quiz')">🎮 Trắc Nghiệm</button>
+    </div>
+
+    <div id="learnArea" class="grid"></div>
+
+    <div id="quizArea" class="hidden">
+        <div class="quiz-box">
+            <div class="score-board">Điểm: <span id="scoreVal">0</span></div>
+            <div class="q-header">
+                <span id="qWord" class="q-word">...</span>
+                <button class="speak-btn" onclick="speakCurrentQuiz()">🔊</button>
+            </div>
+            <div class="options" id="qOptions"></div>
+            <div id="feedback" style="margin-top:15px; font-weight:bold; height:20px;"></div>
+            <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Tiếp theo ➜</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE: GLOBAL SUCCESS 12 (UNITS 1-10) ---
+    const db = {
+        "u1": { title: "Unit 1: Life Stories We Admire", words: [
+            {w:"account", p:"/əˈkaʊnt/", t:"n", m:"câu chuyện"},
+            {w:"achievement", p:"/əˈtʃiːvmənt/", t:"n", m:"thành tích, thành tựu"},
+            {w:"admire", p:"/ədˈmaɪə/", t:"v", m:"ngưỡng mộ"},
+            {w:"adopt", p:"/əˈdɒpt/", t:"v", m:"nhận con nuôi"},
+            {w:"animated", p:"/ˈænɪmeɪtɪd/", t:"adj", m:"hoạt hình"},
+            {w:"attack", p:"/əˈtæk/", t:"n, v", m:"cuộc tấn công, tấn công"},
+            {w:"attend (school/college)", p:"/əˈtend/", t:"v", m:"đi học (trường, trường đại học, cao đẳng)"},
+            {w:"battle", p:"/ˈbætl/", t:"n", m:"chiến trường"},
+            {w:"biography", p:"/baɪˈɒgrəfi/", t:"n", m:"tiểu sử"},
+            {w:"biological", p:"/ˌbaɪəˈlɒdʒɪkl/", t:"adj", m:"(quan hệ) ruột thịt"},
+            {w:"bond", p:"/bɒnd/", t:"v", m:"kết thân (với ai)"},
+            {w:"cancer", p:"/ˈkænsə/", t:"n", m:"ung thư"},
+            {w:"carry out", p:"/ˈkæri aʊt/", t:"v", m:"tiến hành"},
+            {w:"childhood", p:"/ˈtʃaɪldhʊd/", t:"n", m:"tuổi thơ"},
+            {w:"Communist Party of Viet Nam", p:"/ˈkɒmjənɪst ˈpɑːti əv viːetˈnɑːm/", t:"np", m:"Đảng Cộng sản Việt Nam"},
+            {w:"death", p:"/deθ/", t:"n", m:"cái chết"},
+            {w:"defeat", p:"/dɪˈfiːt/", t:"v", m:"đánh bại"},
+            {w:"devote to", p:"/dɪˈvəʊt tə/", t:"v", m:"cống hiến (cho)"},
+            {w:"drop out (of)", p:"/drɒp aʊt/", t:"v", m:"bỏ học"},
+            {w:"enemy", p:"/ˈenəmi/", t:"n", m:"kẻ thù"},
+            {w:"genius", p:"/ˈdʒiːniəs/", t:"n", m:"thiên tài"},
+            {w:"hero", p:"/ˈhɪərəʊ/", t:"n", m:"anh hùng"},
+            {w:"marriage", p:"/ˈmærɪdʒ/", t:"n", m:"cuộc hôn nhân"},
+            {w:"military", p:"/ˈmɪlətri/", t:"n", m:"quân đội"},
+            {w:"on cloud nine / on top of the world / over the moon", p:"/ɒn klaʊd naɪn/", t:"idm", m:"rất vui sướng, hạnh phúc"},
+            {w:"pancreatic", p:"/ˌpæŋkriˈætɪk/", t:"adj", m:"liên quan tới tuyến tụy"},
+            {w:"pass away", p:"/pɑːs əˈweɪ/", t:"v", m:"qua đời"},
+            {w:"poem", p:"/ˈpəʊɪm/", t:"n", m:"bài thơ"},
+            {w:"poetry", p:"/ˈpəʊətri/", t:"n", m:"thơ ca"},
+            {w:"resign", p:"/rɪˈzaɪn/", t:"v", m:"từ chức"},
+            {w:"resistance war", p:"/rɪˈzɪstəns wɔː/", t:"np", m:"cuộc kháng chiến"},
+            {w:"rule", p:"/ruːl/", t:"n, v", m:"sự trị vì, trị vì"},
+            {w:"youth", p:"/juːθ/", t:"n", m:"tuổi trẻ"}
+        ]},
+        "u2": { title: "Unit 2: A Multicultural World", words: [
+            {w:"admire", p:"/ədˈmaɪə/", t:"v", m:"ngắm nhìn, chiêm ngưỡng"},
+            {w:"anxiety", p:"/æŋˈzaɪəti/", t:"n", m:"sự bồn chồn, lo lắng"},
+            {w:"appreciate", p:"/əˈpriːʃieɪt/", t:"v", m:"thưởng thức, trân trọng"},
+            {w:"bamboo dancing", p:"/ˌbæmˈbuː ˈdɑːnsɪŋ/", t:"np", m:"nhảy sạp"},
+            {w:"captivate", p:"/ˈkæptɪveɪt/", t:"v", m:"thu hút, cuốn hút"},
+            {w:"celebrate", p:"/ˈselɪbreɪt/", t:"v", m:"tổ chức, mừng"},
+            {w:"confusion", p:"/kənˈfjuːʒn/", t:"n", m:"sự khó hiểu, sự hỗn độn, sự rối rắm"},
+            {w:"costume", p:"/ˈkɒstjuːm/", t:"n", m:"trang phục"},
+            {w:"cuisine", p:"/kwɪˈziːn/", t:"n", m:"ẩm thực"},
+            {w:"cultural", p:"/ˈkʌltʃərəl/", t:"adj", m:"thuộc về văn hoá"},
+            {w:"culture shock", p:"/ˈkʌltʃə ʃɒk/", t:"np", m:"sốc văn hoá"},
+            {w:"custom", p:"/ˈkʌstəm/", t:"n", m:"phong tục"},
+            {w:"diversity", p:"/daɪˈvɜːsəti/", t:"n", m:"sự đa dạng"},
+            {w:"extracurricular", p:"/ˌekstrəkəˈrɪkjələ/", t:"adj", m:"ngoại khoá"},
+            {w:"festivity", p:"/feˈstɪvəti/", t:"n", m:"ngày hội"},
+            {w:"globalisation", p:"/ˌgləʊbəlaɪˈzeɪʃn/", t:"n", m:"sự toàn cầu hoá"},
+            {w:"identity", p:"/aɪˈdentəti/", t:"n", m:"bản sắc, đặc điểm nhận dạng"},
+            {w:"keep up with", p:"/kiːp ʌp wɪð/", t:"v", m:"bắt kịp với, theo kịp"},
+            {w:"lifestyle", p:"/ˈlaɪfstaɪl/", t:"n", m:"lối sống"},
+            {w:"multicultural", p:"/ˌmʌltiˈkʌltʃərəl/", t:"adj", m:"tính đa văn hoá"},
+            {w:"origin", p:"/ˈɒrɪdʒɪn/", t:"n", m:"nguồn gốc"},
+            {w:"popularity", p:"/ˌpɒpjuˈlærəti/", t:"n", m:"sự phổ biến, sự thông dụng"},
+            {w:"speciality", p:"/ˌspeʃiˈæləti/", t:"n", m:"đặc sản"},
+            {w:"staple", p:"/ˈsteɪpl/", t:"adj", m:"cơ bản, chủ yếu"},
+            {w:"tasty", p:"/ˈteɪsti/", t:"adj", m:"ngon"},
+            {w:"traditional", p:"/trəˈdɪʃənl/", t:"adj", m:"truyền thống"},
+            {w:"trend", p:"/trend/", t:"n", m:"xu hướng"},
+            {w:"tug of war", p:"/ˌtʌg əv ˈwɔː/", t:"n", m:"trò chơi kéo co"}
+        ]},
+        "u3": { title: "Unit 3: The Green Movement", words: [
+            {w:"carbon footprint", p:"/ˌkɑːbən ˈfʊtprɪnt/", t:"n", m:"tổng lượng phát thải khí nhà kính"},
+            {w:"cardboard", p:"/ˈkɑːdbɔːd/", t:"n, adj", m:"bìa cứng, làm bằng bìa cứng"},
+            {w:"clean up", p:"/ˈkliːn ʌp/", t:"v", m:"dọn dẹp"},
+            {w:"compost", p:"/ˈkɒmpɒst/", t:"n", m:"phân hữu cơ"},
+            {w:"container", p:"/kənˈteɪnə/", t:"n", m:"thùng, hộp, gói"},
+            {w:"contaminated", p:"/kənˈtæmɪneɪtɪd/", t:"adj", m:"nhiễm độc, nhiễm khuẩn"},
+            {w:"decompose", p:"/ˌdiːkəmˈpəʊz/", t:"v", m:"phân huỷ"},
+            {w:"eco-friendly", p:"/ˌiːkəʊ ˈfrendli/", t:"adj", m:"thân thiện/ tốt cho hệ sinh thái, môi trường"},
+            {w:"fruit peel", p:"/fruːt piːl/", t:"np", m:"vỏ hoa quả"},
+            {w:"household waste", p:"/ˈhaʊshəʊld weɪst/", t:"np", m:"rác thải sinh hoạt"},
+            {w:"in the long run", p:"/ɪn ðə lɒŋ rʌn/", t:"idm", m:"về lâu dài"},
+            {w:"in the long / medium / short term", p:"/ɪn ðə lɒŋ/", t:"idm", m:"về lâu dài / trong thời gian không xa / trong thời gian trước mắt"},
+            {w:"landfill", p:"/ˈlændfɪl/", t:"n", m:"bãi chôn rác"},
+            {w:"layer", p:"/ˈleɪə/", t:"n", m:"lớp"},
+            {w:"leftover", p:"/ˈleftəʊvə/", t:"n, adj", m:"thức ăn thừa"},
+            {w:"packaging", p:"/ˈpækɪdʒɪŋ/", t:"n", m:"bao bì"},
+            {w:"pile", p:"/paɪl/", t:"n", m:"chồng, đống"},
+            {w:"reusable", p:"/riːˈjuːzəbl/", t:"adj", m:"tái sử dụng được"},
+            {w:"reuse", p:"/riːˈjuːz/", t:"v", m:"tái sử dụng"},
+            {w:"rinse out", p:"/rɪns aʊt/", t:"v", m:"xối nước, rửa sạch"},
+            {w:"single-use", p:"/ˌsɪŋgl ˈjuːs/", t:"adj", m:"dùng một lần"},
+            {w:"waste", p:"/weɪst/", t:"n", m:"rác thải"}
+        ]},
+        "u4": { title: "Unit 4: The Mass Media", words: [
+            {w:"access", p:"/ˈækses/", t:"n", m:"tiếp cận với"},
+            {w:"announcement", p:"/əˈnaʊnsmənt/", t:"n", m:"thông báo"},
+            {w:"boost", p:"/buːst/", t:"v", m:"thúc đẩy, làm tăng thêm"},
+            {w:"cheerful", p:"/ˈtʃɪəfl/", t:"adj", m:"vui vẻ"},
+            {w:"community", p:"/kəˈmjuːnəti/", t:"n", m:"cộng đồng"},
+            {w:"community service", p:"/kəˌmjuːnəti ˈsɜːvɪs/", t:"n", m:"phục vụ cộng đồng"},
+            {w:"confidence", p:"/ˈkɒnfɪdəns/", t:"n", m:"sự tự tin"},
+            {w:"confused", p:"/kənˈfjuːzd/", t:"adj", m:"bối rối"},
+            {w:"deliver", p:"/dɪˈlɪvə/", t:"v", m:"phân phát, giao (hàng)"},
+            {w:"donate", p:"/dəʊˈneɪt/", t:"v", m:"cho, hiến tặng"},
+            {w:"donation", p:"/dəʊˈneɪʃn/", t:"n", m:"đồ mang cho, đồ hiến tặng"},
+            {w:"generous", p:"/ˈdʒenərəs/", t:"adj", m:"hào phóng"},
+            {w:"involved", p:"/ɪnˈvɒlvd/", t:"adj", m:"tham gia"},
+            {w:"life-saving", p:"/ˈlaɪf seɪvɪŋ/", t:"adj", m:"cứu nạn, cứu sống"},
+            {w:"non-governmental", p:"/ˌnɒn ˌgʌvnˈmentl/", t:"adj", m:"phi chính phủ"},
+            {w:"orphanage", p:"/ˈɔːfənɪdʒ/", t:"n", m:"trại trẻ mồ côi"},
+            {w:"participate", p:"/pɑːˈtɪsɪpeɪt/", t:"v", m:"tham gia"},
+            {w:"practical", p:"/ˈpræktɪkl/", t:"adj", m:"thực tế, thiết thực"},
+            {w:"raise", p:"/reɪz/", t:"v", m:"quyên góp"},
+            {w:"remote", p:"/rɪˈməʊt/", t:"adj", m:"hẻo lánh, xa xôi"},
+            {w:"various", p:"/ˈveəriəs/", t:"adj", m:"khác nhau, đa dạng"},
+            {w:"volunteer", p:"/ˌvɒlənˈtɪə/", t:"n, v", m:"tình nguyện viên, làm tình nguyện"}
+        ]},
+        "u5": { title: "Unit 5: Cultural Identity", words: [
+            {w:"application letter", p:"/ˌæplɪˈkeɪʃn ˈletə/", t:"n", m:"thư xin việc"},
+            {w:"bonus", p:"/ˈbəʊnəs/", t:"n", m:"tiền thưởng"},
+            {w:"casual", p:"/ˈkæʒuəl/", t:"adj", m:"theo thời vụ, tạm thời"},
+            {w:"challenging", p:"/ˈtʃælɪndʒɪŋ/", t:"adj", m:"thách thức"},
+            {w:"employ", p:"/ɪmˈplɔɪ/", t:"v", m:"tuyển dụng"},
+            {w:"flexible", p:"/ˈfleksəbl/", t:"adj", m:"linh hoạt"},
+            {w:"footstep", p:"/ˈfʊtstep/", t:"n", m:"bước chân; truyền thống gia đình"},
+            {w:"nine-to-five", p:"/ˈnaɪn tə faɪv/", t:"adj", m:"giờ hành chính"},
+            {w:"on-the-job", p:"/ɒn ðə ˈdʒɒb/", t:"adj", m:"trong công việc, khi đang làm việc"},
+            {w:"overtime", p:"/ˈəʊvətaɪm/", t:"adv", m:"ngoài giờ"},
+            {w:"part-time", p:"/ˌpɑːt ˈtaɪm/", t:"adj", m:"bán thời gian"},
+            {w:"repetitive", p:"/rɪˈpetətɪv/", t:"adj", m:"lặp đi lặp lại"},
+            {w:"rewarding", p:"/rɪˈwɔːdɪŋ/", t:"adj", m:"xứng đáng"},
+            {w:"shift", p:"/ʃɪft/", t:"n", m:"ca làm việc"},
+            {w:"stressful", p:"/ˈstresfl/", t:"adj", m:"áp lực, căng thẳng"},
+            {w:"unpaid", p:"/ʌnˈpeɪd/", t:"adj", m:"không được trả lương"},
+            {w:"wage", p:"/weɪdʒ/", t:"n", m:"tiền công (trả theo giờ hoặc theo khối lượng công việc)"},
+            {w:"wait on tables", p:"/weɪt ɒn ˈteɪblz/", t:"v", m:"phục vụ đồ ăn thức uống cho khách trong nhà hàng"},
+            {w:"well-paid", p:"/ˌwel ˈpeɪd/", t:"adj", m:"được trả lương cao"},
+            {w:"vacancy", p:"/ˈveɪkənsi/", t:"n", m:"vị trí công việc còn trống"}
+        ]},
+        "u6": { title: "Unit 6: Artificial Intelligence", words: [
+            {w:"activate", p:"/ˈæktɪveɪt/", t:"v", m:"kích hoạt, khởi động"},
+            {w:"advanced", p:"/ədˈvɑːnst/", t:"adj", m:"tiên tiến, trình độ cao"},
+            {w:"analyse", p:"/ˈænəlaɪz/", t:"v", m:"phân tích"},
+            {w:"application", p:"/ˌæplɪˈkeɪʃn/", t:"n", m:"sự ứng dụng, sự áp dụng"},
+            {w:"artificial intelligence (AI)", p:"/ˌɑːtɪfɪʃl ɪnˈtelɪdʒəns/", t:"n", m:"trí thông minh nhân tạo"},
+            {w:"capable", p:"/ˈkeɪpəbl/", t:"adj", m:"có khả năng"},
+            {w:"chatbot", p:"/ˈtʃætbɒt/", t:"n", m:"hộp trò chuyện"},
+            {w:"data", p:"/ˈdeɪtə/", t:"n", m:"dữ liệu"},
+            {w:"digital", p:"/ˈdɪdʒɪtl/", t:"adj", m:"thuộc kĩ thuật số"},
+            {w:"evolution", p:"/ˌiːvəˈluːʃn/", t:"n", m:"sự tiến hoá, sự phát triển"},
+            {w:"facial recognition", p:"/ˌfeɪʃl rekəgˈnɪʃn/", t:"n", m:"khả năng nhận diện khuôn mặt"},
+            {w:"function", p:"/ˈfʌŋkʃn/", t:"n", m:"chức năng, nhiệm vụ"},
+            {w:"hands-on", p:"/ˌhændz ˈɒn/", t:"adj", m:"thực tiễn, trực tiếp"},
+            {w:"human-like", p:"/ˈhjuːmən laɪk/", t:"adj", m:"giống con người"},
+            {w:"interact", p:"/ˌɪntərˈækt/", t:"v", m:"tương tác"},
+            {w:"personalised", p:"/ˈp3ːsənəlaɪzd/", t:"adj", m:"được cá nhân hoá"},
+            {w:"platform", p:"/ˈplætfɔːm/", t:"n", m:"nền tảng (công nghệ)"},
+            {w:"portfolio", p:"/pɔːtˈfəʊliəʊ/", t:"n", m:"hồ sơ"},
+            {w:"programme", p:"/ˈprəʊgræm/", t:"v", m:"lập trình"},
+            {w:"robotic", p:"/rəʊˈbɒtɪk/", t:"adj", m:"thuộc rô bốt"},
+            {w:"upgrade", p:"/ˌʌpˈgreɪd/", t:"v", m:"nâng cấp"},
+            {w:"virtual reality", p:"/ˌv3ːtʃuəl riˈæləti/", t:"n", m:"thực tế ảo"},
+            {w:"voice command", p:"/vɔɪs kəˈmɑːnd/", t:"np", m:"ra lệnh bằng giọng nói"}
+        ]},
+        "u7": { title: "Unit 7: The World of Mass Media", words: [
+            {w:"accessible", p:"/əkˈsesəbl/", t:"adj", m:"có thể tiếp cận được"},
+            {w:"account for", p:"/əˈkaʊnt fɔː/", t:"v", m:"chiếm (tỉ lệ)"},
+            {w:"advert", p:"/ˈædv3ːt/", t:"n", m:"quảng cáo"},
+            {w:"as opposed to", p:"/æz əˈpəʊzd tuː/", t:"idm", m:"khác với, đối lập với"},
+            {w:"audio", p:"/ˈɔːdiəʊ/", t:"adj", m:"bằng/có âm thanh"},
+            {w:"bias", p:"/ˈbaɪəs/", t:"n", m:"thiên kiến, thiên vị"},
+            {w:"broadcast", p:"/ˈbrɔːdkɑːst/", t:"n, v", m:"(chương trình) phát sóng"},
+            {w:"by contrast", p:"/baɪ ˈkɒntrɑːst/", t:"idm", m:"ngược lại"},
+            {w:"credible", p:"/ˈkredəbl/", t:"adj", m:"đáng tin cậy"},
+            {w:"digital billboard", p:"/ˈdɪdʒɪtl ˈbɪlbɔːd/", t:"np", m:"bảng quảng cáo kĩ thuật số"},
+            {w:"discount", p:"/ˈdɪskaʊnt/", t:"n", m:"sự hạ giá"},
+            {w:"distribute", p:"/dɪˈstrɪbjuːt/", t:"v", m:"phân phát, phân phối"},
+            {w:"fact-check", p:"/ˈfækt tʃek/", t:"v", m:"kiểm chứng thông tin"},
+            {w:"fake news", p:"/ˌfeɪk ˈnjuːz/", t:"n", m:"tin giả, tin bịa đặt"},
+            {w:"instant", p:"/ˈɪnstənt/", t:"adj", m:"nhanh chóng, ngay lập tức"},
+            {w:"interactive", p:"/ˌɪntərˈæktɪv/", t:"adj", m:"có thể tương tác được"},
+            {w:"loudspeaker", p:"/ˌlaʊdˈspiːkə/", t:"n", m:"loa phát thanh"},
+            {w:"mass media", p:"/ˌmæs ˈmiːdiə/", t:"n", m:"phương tiện truyền thông đại chúng"},
+            {w:"meanwhile", p:"/ˈmiːnwaɪl/", t:"adv", m:"trong khi đó"},
+            {w:"place", p:"/pleɪs/", t:"v", m:"đặt, rao, đăng (tin, quảng cáo)"},
+            {w:"presence", p:"/ˈprezns/", t:"n", m:"sức thu hút, sức ảnh hưởng"},
+            {w:"profit-making", p:"/ˈprɒfɪt meɪkɪŋ/", t:"adj", m:"tạo lợi nhuận"},
+            {w:"publicity", p:"/pʌbˈlɪsəti/", t:"n", m:"sự quan tâm, chú ý của công chúng"},
+            {w:"reliable", p:"/rɪˈlaɪəbl/", t:"adj", m:"xác thực"},
+            {w:"source", p:"/sɔːs/", t:"n", m:"nguồn tin"},
+            {w:"spread", p:"/spred/", t:"v", m:"lan truyền"},
+            {w:"the press", p:"/ðə pres/", t:"n", m:"báo chí"},
+            {w:"update", p:"/ˌʌpˈdeɪt/", t:"v", m:"cập nhật"},
+            {w:"viewer", p:"/ˈvjuːə/", t:"n", m:"người xem"},
+            {w:"visual", p:"/ˈvɪʒuəl/", t:"adj", m:"bằng/có hình ảnh"}
+        ]},
+        "u8": { title: "Unit 8: The World of Work", words: [
+            {w:"body part", p:"/ˈbɒdi pɑːt/", t:"np", m:"bộ phận cơ thể"},
+            {w:"captivity", p:"/kæpˈtɪvəti/", t:"n", m:"sự nuôi nhốt"},
+            {w:"conservation", p:"/ˌkɒnsəˈveɪʃn/", t:"n", m:"sự bảo vệ, sự bảo tồn"},
+            {w:"conserve", p:"/kənˈs3ːv/", t:"v", m:"bảo vệ, bảo tồn"},
+            {w:"coral", p:"/ˈkɒrəl/", t:"n", m:"san hô"},
+            {w:"critically endangered", p:"/ˈkrɪtɪkli ɪnˈdeɪndʒəd/", t:"adj", m:"bị đe doạ nghiêm trọng"},
+            {w:"debris", p:"/ˈdebriː/", t:"n", m:"mảnh vỡ, mảnh vụn"},
+            {w:"degrade", p:"/dɪˈgreɪd/", t:"v", m:"xuống cấp"},
+            {w:"enclosure", p:"/ɪnˈkləʊʒə/", t:"n", m:"chuồng thú"},
+            {w:"endangered", p:"/ɪnˈdeɪndʒəd/", t:"adj", m:"bị đe doạ, gặp nguy hiểm"},
+            {w:"extinct", p:"/ɪkˈstɪŋkt/", t:"adj", m:"tuyệt chủng"},
+            {w:"forest clearance", p:"/ˈfɒrɪst ˈklɪərəns/", t:"np", m:"sự chặt, phá rừng"},
+            {w:"house", p:"/haʊs/", t:"v", m:"cung cấp nơi ở"},
+            {w:"mammal", p:"/ˈmæml/", t:"n", m:"động vật có vú"},
+            {w:"marine", p:"/məˈriːn/", t:"adj", m:"thuộc về biển"},
+            {w:"monitor", p:"/ˈmɒnɪtə/", t:"v", m:"giám sát"},
+            {w:"nursery", p:"/ˈn3ːsəri/", t:"n", m:"vườn ươm"},
+            {w:"poach", p:"/pəʊtʃ/", t:"v", m:"săn bắn bất hợp pháp"},
+            {w:"primate", p:"/ˈpraɪmeɪt/", t:"n", m:"bộ (họ) linh trưởng"},
+            {w:"rare", p:"/reə/", t:"adj", m:"hiếm, quý hiếm"},
+            {w:"release", p:"/rɪˈliːs/", t:"v", m:"thả"},
+            {w:"rescue", p:"/ˈreskjuː/", t:"v", m:"giải cứu"},
+            {w:"sea turtle", p:"/ˈsiː t3ːtl/", t:"n", m:"rùa biển"},
+            {w:"sign language", p:"/ˈsaɪn læŋgwɪdʒ/", t:"n", m:"ngôn ngữ kí hiệu"},
+            {w:"spawning ground", p:"/ˈspɔːnɪŋ graʊnd/", t:"np", m:"nơi đẻ trứng"},
+            {w:"survive", p:"/səˈvaɪv/", t:"v", m:"tồn tại"},
+            {w:"threatened", p:"/ˈθretnd/", t:"adj", m:"bị đe doạ"},
+            {w:"vulnerable", p:"/ˈvʌlnərəbl/", t:"adj", m:"dễ bị tổn thương"}
+        ]},
+        "u9": { title: "Unit 9: Choosing a Career", words: [
+            {w:"automate", p:"/ˈɔːtəmeɪt/", t:"v", m:"tự động hoá"},
+            {w:"adapt", p:"/əˈdæpt/", t:"v", m:"thay đổi cho phù hợp, thích ứng theo, thích nghi"},
+            {w:"character", p:"/ˈkærəktə/", t:"n", m:"phẩm chất, đặc điểm tính cách"},
+            {w:"childminder", p:"/ˈtʃaɪldmaɪndə/", t:"n", m:"người trông trẻ"},
+            {w:"cut down on", p:"/kʌt daʊn ɒn/", t:"v", m:"cắt giảm, giảm bớt"},
+            {w:"CV (curriculum vitae)", p:"/ˌsiː ˈviː/", t:"n", m:"sơ yếu lí lịch"},
+            {w:"fascinating", p:"/ˈfæsɪneɪtɪŋ/", t:"adj", m:"cực kì thú vị và hấp dẫn"},
+            {w:"in demand", p:"/ɪn dɪˈmɑːnd/", t:"idm", m:"có nhu cầu, được mọi người mong muốn"},
+            {w:"get on with", p:"/get ɒn wɪð/", t:"v", m:"hoà hợp với, có mối quan hệ tốt với"},
+            {w:"go in for", p:"/gəʊ ɪn fɔː/", t:"v", m:"đam mê, theo đuổi một sở thích"},
+            {w:"live up to", p:"/lɪv ʌp tə/", t:"v", m:"làm theo sự mong muốn, kì vọng của ai đó"},
+            {w:"look down on", p:"/lʊk daʊn ɒn/", t:"v", m:"coi thường người khác, cho rằng mình hơn người"},
+            {w:"obsolete", p:"/ˈɒbsəliːt/", t:"adj", m:"lỗi thời, không còn được sử dụng, không thịnh hành"},
+            {w:"passion", p:"/ˈpæʃn/", t:"n", m:"niềm đam mê, say mê"},
+            {w:"passionate", p:"/ˈpæʃənət/", t:"adj", m:"có niềm đam mê với/dành cho"},
+            {w:"position", p:"/pəˈzɪʃn/", t:"n", m:"vị trí việc làm"},
+            {w:"pursue", p:"/pəˈsjuː/", t:"v", m:"theo đuổi"},
+            {w:"put up with", p:"/pʊt ʌp wɪð/", t:"v", m:"chịu đựng"},
+            {w:"soft skills", p:"/sɒft skɪlz/", t:"n", m:"các kĩ năng mềm"},
+            {w:"specialty", p:"/ˈspeʃəlti/", t:"n", m:"chuyên ngành"},
+            {w:"take into account", p:"/teɪk ɪntə əˈkaʊnt/", t:"idm", m:"cân nhắc, xem xét"},
+            {w:"tutor", p:"/ˈtjuːtə/", t:"n", m:"gia sư, giáo viên dạy kèm nhóm học sinh"},
+            {w:"work experience", p:"/w3ːk ɪkspɪəriəns/", t:"n", m:"kinh nghiệm làm việc"}
+        ]},
+        "u10": { title: "Unit 10: Lifelong Learning", words: [
+            {w:"acquire", p:"/əˈkwaɪə/", t:"v", m:"có được, đạt được"},
+            {w:"adult education", p:"/ˌædʌlt edʒuˈkeɪʃn/", t:"n", m:"giáo dục cho người lớn"},
+            {w:"boost", p:"/buːst/", t:"v", m:"tăng cường, cải thiện"},
+            {w:"broaden", p:"/ˈbrɔːdn/", t:"v", m:"mở mang, mở rộng"},
+            {w:"brush up", p:"/brʌʃ ʌp/", t:"v", m:"ôn lại, học lại"},
+            {w:"complex", p:"/ˈkɒmpleks/", t:"adj", m:"phức tạp"},
+            {w:"determination", p:"/dɪˌt3ːmɪˈneɪʃn/", t:"n", m:"sự quyết tâm"},
+            {w:"distance learning", p:"/ˌdɪstəns ˈl3ːnɪŋ/", t:"n", m:"học từ xa"},
+            {w:"distraction", p:"/dɪˈstrækʃn/", t:"n", m:"sự phân tâm, sự sao lãng"},
+            {w:"hardship", p:"/ˈhɑːdʃɪp/", t:"n", m:"sự khó khăn, vất vả"},
+            {w:"governess", p:"/ˈgʌvənəs/", t:"n", m:"gia sư, giáo viên dạy kèm tại nhà"},
+            {w:"imprison", p:"/ɪmˈprɪzn/", t:"v", m:"giam cấm, cấm tù"},
+            {w:"informed", p:"/ɪnˈfɔːmd/", t:"adj", m:"có kiến thức về, có hiểu biết, được cung cấp đầy đủ thông tin"},
+            {w:"intelligence", p:"/ɪnˈtelɪdʒəns/", t:"n", m:"tình báo"},
+            {w:"learning community", p:"/l3ːnɪŋ kəˌmjuːnəti/", t:"np", m:"cộng đồng học tập"},
+            {w:"maintain", p:"/meɪnˈteɪn/", t:"v", m:"duy trì, giữ được"},
+            {w:"martial art", p:"/ˌmɑːʃl ˈɑːt/", t:"n", m:"võ thuật"},
+            {w:"Molecular Biology", p:"/məˈlekjələ baɪˈɒlədʒi/", t:"np", m:"ngành sinh học phân tử"},
+            {w:"night school", p:"/ˈnaɪt skuːl/", t:"n", m:"lớp học buổi tối (dành cho người lớn)"},
+            {w:"psychology", p:"/saɪˈkɒlədʒi/", t:"n", m:"ngành tâm lí học"},
+            {w:"relevant", p:"/ˈreləvənt/", t:"adj", m:"phù hợp, thích hợp"},
+            {w:"well-rounded", p:"/ˌwel ˈraʊndɪd/", t:"adj", m:"được phát triển một cách toàn diện"},
+            {w:"widen", p:"/ˈwaɪdn/", t:"v", m:"mở rộng, tăng thêm"},
+            {w:"wonder", p:"/ˈwʌndə/", t:"v", m:"thắc mắc, băn khoăn"}
+        ]}
+    };
+
+    // --- GAME LOGIC ---
+    let currentUnit = "u1";
+    let score = 0;
+    let quizData = [];
+    let qIndex = 0;
+
+    window.onload = () => {
+        initSelect();
+        loadUnit();
+    };
+
+    function initSelect() {
+        const sel = document.getElementById('unitSelect');
+        sel.innerHTML = "";
+        for (const [key, val] of Object.entries(db)) {
+            let opt = document.createElement("option");
+            opt.value = key;
+            opt.text = val.title;
+            sel.appendChild(opt);
+        }
+    }
+
+    function loadUnit() {
+        currentUnit = document.getElementById('unitSelect').value;
+        score = 0;
+        document.getElementById('scoreVal').innerText = 0;
+        switchMode('learn');
+        renderFlashcards();
+    }
+
+    function switchMode(mode) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        if (mode === 'learn') {
+            document.getElementById('learnArea').classList.remove('hidden');
+            document.getElementById('quizArea').classList.add('hidden');
+        } else {
+            document.getElementById('learnArea').classList.add('hidden');
+            document.getElementById('quizArea').classList.remove('hidden');
+            startQuiz();
+        }
+    }
+
+    // FLASHCARD
+    function renderFlashcards() {
+        const container = document.getElementById('learnArea');
+        container.innerHTML = "";
+        const words = db[currentUnit].words;
+        
+        words.forEach(item => {
+            let card = document.createElement('div');
+            card.className = "card";
+            card.innerHTML = `
+                <div class="card-inner">
+                    <div class="front">
+                        <div class="word">${item.w}</div>
+                        <div class="ipa">${item.p}</div>
+                        <div class="type">${item.t}</div>
+                        <button class="speak-btn" onclick="speakWord('${item.w.replace(/'/g, "\\'")}', event)">🔊</button>
+                        <div style="font-size:12px; margin-top:10px; color:#bbb;">(Chạm để lật)</div>
+                    </div>
+                    <div class="back">
+                        <div class="meaning">${item.m}</div>
+                    </div>
+                </div>
+            `;
+            card.onclick = () => card.classList.toggle('flipped');
+            container.appendChild(card);
+        });
+    }
+
+    // QUIZ
+    function startQuiz() {
+        qIndex = 0;
+        score = 0;
+        document.getElementById('scoreVal').innerText = "0";
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('feedback').innerText = "";
+        
+        quizData = [...db[currentUnit].words].sort(() => 0.5 - Math.random());
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (qIndex >= quizData.length) {
+            document.querySelector('.quiz-box').innerHTML = `
+                <h2 style="color:var(--primary)">🏆 Hoàn thành!</h2>
+                <p>Bạn đạt <b>${score} / ${quizData.length * 10}</b> điểm</p>
+                <button class="next-btn" style="display:inline-block" onclick="location.reload()">Chọn bài khác</button>
+            `;
+            return;
+        }
+
+        const item = quizData[qIndex];
+        document.getElementById('qWord').innerText = item.w;
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('nextBtn').style.display = 'none';
+
+        const correct = item.m;
+        let options = [correct];
+        
+        let otherWords = db[currentUnit].words.filter(w => w.w !== item.w);
+        if (otherWords.length < 3) otherWords = otherWords.concat(db["u1"].words);
+        
+        let wrongs = otherWords.sort(() => 0.5 - Math.random()).slice(0, 3);
+        wrongs.forEach(w => options.push(w.m));
+        options.sort(() => 0.5 - Math.random());
+
+        const optContainer = document.getElementById('qOptions');
+        optContainer.innerHTML = "";
+        options.forEach(opt => {
+            let btn = document.createElement('div');
+            btn.className = 'opt';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, opt, correct);
+            optContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(btn, selected, correct) {
+        const allOpts = document.querySelectorAll('.opt');
+        allOpts.forEach(o => o.style.pointerEvents = 'none');
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            document.getElementById('feedback').innerText = "Chính xác! 🎉";
+            document.getElementById('feedback').style.color = "green";
+            score += 10;
+        } else {
+            btn.classList.add('wrong');
+            document.getElementById('feedback').innerText = `Sai rồi! Đáp án: ${correct}`;
+            document.getElementById('feedback').style.color = "red";
+            allOpts.forEach(o => {
+                if (o.innerText === correct) o.classList.add('correct');
+            });
+        }
+        document.getElementById('scoreVal').innerText = score;
+        document.getElementById('nextBtn').style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        qIndex++;
+        showQuestion();
+    }
+
+    // AUDIO
+    function speakWord(text, e) {
+        if(e) e.stopPropagation(); 
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function speakCurrentQuiz() {
+        const text = document.getElementById('qWord').innerText;
+        speakWord(text);
+    }
+
+</script>
+
+</body>
+</html>
